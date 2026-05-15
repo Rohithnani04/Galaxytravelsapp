@@ -1,11 +1,11 @@
 from sqlalchemy.orm import Session
 from datetime import datetime
-from models import User, Flight, Booking
+from models import User, Flight, Booking, SeatClass
 from schemas import BookingOut, ErrorResponse
 
 
-def book_flight(db: Session, user_id: int, name: str, flight_id: int) -> BookingOut | ErrorResponse:
-    """Book a seat on a specific flight for a user."""
+def book_flight(db: Session, user_id: int, name: str, flight_id: int, seat_class_id: int) -> BookingOut | ErrorResponse:
+    """Book a seat on a specific flight for a user with a specific seat class."""
     # Check flight exists
     flight = db.query(Flight).filter(Flight.flight_id == flight_id).first()
     if not flight:
@@ -15,12 +15,24 @@ def book_flight(db: Session, user_id: int, name: str, flight_id: int) -> Booking
             details=f"The specified flight_id {flight_id} does not exist in our system. Please check the flight_id or use list_flights to see available flights."
         )
 
-    # Check seats available
-    if flight.seats_available < 1:
+    # Check seat class exists and belongs to this flight
+    seat_class = db.query(SeatClass).filter(
+        SeatClass.seat_class_id == seat_class_id,
+        SeatClass.flight_id == flight_id
+    ).first()
+    if not seat_class:
         return ErrorResponse(
-            error="No seats available",
+            error="Seat class not found",
+            error_code="SEAT_CLASS_NOT_FOUND",
+            details=f"The specified seat_class_id {seat_class_id} does not exist for flight {flight_id}. Please check the seat_class_id or use list_flights to see available seat classes."
+        )
+
+    # Check seats available in the specific class
+    if seat_class.seats_available < 1:
+        return ErrorResponse(
+            error="No seats available in this class",
             error_code="NO_SEATS_AVAILABLE",
-            details="The flight is fully booked. Please check other flights or try again later if seats become available."
+            details=f"The {seat_class.class_type} class is fully booked. Please check other classes or flights."
         )
 
     # Check user exists and name matches
@@ -40,11 +52,13 @@ def book_flight(db: Session, user_id: int, name: str, flight_id: int) -> Booking
                 details=f"User with ID {user_id} is not registered in our system. The user might need to register first, or you may need to check if the user_id is correct."
             )
 
-    # Create booking
+    # Create booking and decrement seat class availability
+    seat_class.seats_available -= 1
     flight.seats_available -= 1
     new_booking = Booking(
         user_id=user_id,
         flight_id=flight_id,
+        seat_class_id=seat_class_id,
         status="booked",
         booking_time=datetime.utcnow().isoformat()
     )
@@ -71,7 +85,14 @@ def cancel_booking(db: Session, booking_id: int) -> BookingOut | ErrorResponse:
             details=f"Booking {booking_id} is already cancelled and cannot be cancelled again. The booking status is currently '{booking.status}'. If you need to make changes, please contact support."
         )
 
-    # Restore seat
+    # Restore seat to the specific class
+    seat_class = db.query(SeatClass).filter(
+        SeatClass.seat_class_id == booking.seat_class_id
+    ).first()
+    if seat_class:
+        seat_class.seats_available += 1
+    
+    # Restore seat to flight
     flight = db.query(Flight).filter(Flight.flight_id == booking.flight_id).first()
     if flight:
         flight.seats_available += 1
@@ -86,3 +107,5 @@ def get_bookings(db: Session, user_id: int) -> list[BookingOut]:
     """Retrieve all bookings for a specific user."""
     bookings = db.query(Booking).filter(Booking.user_id == user_id).all()
     return [BookingOut.model_validate(b) for b in bookings]
+
+# Made with Bob

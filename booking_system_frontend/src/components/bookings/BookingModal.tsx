@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Flight } from '../../types';
+import type { Flight, SeatClass } from '../../types';
 import { Modal, Button } from '../common';
 import { Plane, Calendar, Clock, DollarSign } from 'lucide-react';
 import { formatCurrency, formatDate, calculateDuration } from '../../utils/formatters';
@@ -11,14 +11,38 @@ interface BookingModalProps {
   isOpen: boolean;
   onClose: () => void;
   flight: Flight | null;
+  selectedClass: SeatClass | null;
   onSuccess: () => void;
 }
 
-export const BookingModal = ({ isOpen, onClose, flight, onSuccess }: BookingModalProps) => {
+const CLASS_BENEFITS = {
+  economy: [
+    'Standard seating',
+    'In-flight entertainment',
+    'Complimentary snacks'
+  ],
+  business: [
+    'Priority boarding',
+    'Extra legroom seating',
+    'Premium meal service',
+    'Lounge access',
+    'Priority baggage handling'
+  ],
+  galaxium: [
+    'VIP lounge access',
+    'Luxury suite with panoramic views',
+    'Gourmet meals by celebrity chefs',
+    'Personal concierge service',
+    'Priority boarding and disembarkation',
+    'Exclusive amenities kit'
+  ]
+};
+
+export const BookingModal = ({ isOpen, onClose, flight, selectedClass, onSuccess }: BookingModalProps) => {
   const { user } = useUser();
   const [isLoading, setIsLoading] = useState(false);
 
-  if (!flight) return null;
+  if (!flight || !selectedClass) return null;
 
   const handleConfirmBooking = async () => {
     if (!user) {
@@ -33,6 +57,7 @@ export const BookingModal = ({ isOpen, onClose, flight, onSuccess }: BookingModa
         user_id: user.user_id,
         name: user.name,
         flight_id: flight.flight_id,
+        seat_class_id: selectedClass.seat_class_id,
       });
 
       if (isErrorResponse(result)) {
@@ -49,6 +74,8 @@ export const BookingModal = ({ isOpen, onClose, flight, onSuccess }: BookingModa
       setIsLoading(false);
     }
   };
+
+  const benefits = CLASS_BENEFITS[selectedClass.class_type] || [];
 
   return (
     <Modal
@@ -110,6 +137,33 @@ export const BookingModal = ({ isOpen, onClose, flight, onSuccess }: BookingModa
           </div>
         </div>
 
+        {/* Selected Class */}
+        <div className="glass-card p-4 bg-white/5">
+          <h4 className="text-sm font-semibold text-star-white mb-3">
+            Selected Class
+          </h4>
+          <div className="mb-3">
+            <span className="text-2xl font-bold uppercase tracking-wide text-star-white">
+              {selectedClass.class_type === 'economy' && '💺'} 
+              {selectedClass.class_type === 'business' && '💼'} 
+              {selectedClass.class_type === 'galaxium' && '⭐'} 
+              {' '}{selectedClass.class_type}
+            </span>
+          </div>
+          {benefits.length > 0 && (
+            <div>
+              <p className="text-xs text-star-white/60 mb-2">Your experience includes:</p>
+              <ul className="space-y-1">
+                {benefits.map((benefit, i) => (
+                  <li key={i} className="text-sm text-star-white/80">
+                    ✓ {benefit}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
         {/* Passenger Info */}
         {user && (
           <div className="glass-card p-4 bg-white/5">
@@ -128,7 +182,7 @@ export const BookingModal = ({ isOpen, onClose, flight, onSuccess }: BookingModa
             <span className="text-white font-semibold">Total Price</span>
           </div>
           <span className="text-2xl font-bold text-white">
-            {formatCurrency(flight.price)}
+            {formatCurrency(selectedClass.price)}
           </span>
         </div>
 

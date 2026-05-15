@@ -1,5 +1,17 @@
 from pydantic import BaseModel, EmailStr
-from typing import Optional
+from typing import Optional, List
+
+
+class SeatClassOut(BaseModel):
+    seat_class_id: int
+    flight_id: int
+    class_type: str
+    price: int
+    seats_available: int
+    total_seats: int
+
+    class Config:
+        from_attributes = True
 
 
 class FlightOut(BaseModel):
@@ -10,6 +22,7 @@ class FlightOut(BaseModel):
     arrival_time: str
     price: int
     seats_available: int
+    seat_classes: List[SeatClassOut] = []
 
     class Config:
         from_attributes = True
@@ -19,12 +32,14 @@ class BookingRequest(BaseModel):
     user_id: int
     name: str
     flight_id: int
+    seat_class_id: int
 
 
 class BookingOut(BaseModel):
     booking_id: int
     user_id: int
     flight_id: int
+    seat_class_id: int
     status: str
     booking_time: str
 
@@ -51,3 +66,5 @@ class ErrorResponse(BaseModel):
     error: str
     error_code: str
     details: Optional[str] = None
+
+# Made with Bob

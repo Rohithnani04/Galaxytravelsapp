@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ForeignKey
+from sqlalchemy import Column, Integer, String, ForeignKey, UniqueConstraint
 from sqlalchemy.ext.declarative import declarative_base
 
 Base = declarative_base()
@@ -19,10 +19,26 @@ class Flight(Base):
     price = Column(Integer, nullable=False)
     seats_available = Column(Integer, nullable=False)
 
+class SeatClass(Base):
+    __tablename__ = 'seat_classes'
+    seat_class_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    flight_id = Column(Integer, ForeignKey('flights.flight_id'), nullable=False)
+    class_type = Column(String, nullable=False)  # 'economy', 'business', 'galaxium'
+    price = Column(Integer, nullable=False)
+    seats_available = Column(Integer, nullable=False)
+    total_seats = Column(Integer, nullable=False)
+    
+    __table_args__ = (
+        UniqueConstraint('flight_id', 'class_type', name='uix_flight_class'),
+    )
+
 class Booking(Base):
     __tablename__ = 'bookings'
     booking_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     user_id = Column(Integer, ForeignKey('users.user_id'), nullable=False)
     flight_id = Column(Integer, ForeignKey('flights.flight_id'), nullable=False)
+    seat_class_id = Column(Integer, ForeignKey('seat_classes.seat_class_id'), nullable=False)
     status = Column(String, nullable=False)
-    booking_time = Column(String, nullable=False) 
+    booking_time = Column(String, nullable=False)
+
+# Made with Bob

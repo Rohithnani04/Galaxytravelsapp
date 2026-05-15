@@ -1,4 +1,4 @@
-from models import Base, User, Flight, Booking
+from models import Base, User, Flight, Booking, SeatClass
 from db import engine, SessionLocal
 from datetime import datetime, timedelta
 import random
@@ -8,6 +8,7 @@ def seed():
     db = SessionLocal()
     # Clear existing data
     db.query(Booking).delete()
+    db.query(SeatClass).delete()
     db.query(User).delete()
     db.query(Flight).delete()
     db.commit()
@@ -41,22 +42,75 @@ def seed():
     ]
     db.add_all(flights)
     db.commit()
+    
+    # Create seat classes for each flight
+    seat_classes = []
+    for flight in db.query(Flight).all():
+        # Calculate seat distribution (50/35/15%)
+        total_seats = flight.seats_available
+        economy_seats = int(total_seats * 0.50)
+        business_seats = int(total_seats * 0.35)
+        galaxium_seats = total_seats - economy_seats - business_seats  # Remainder
+        
+        # Use existing price as Economy baseline
+        economy_price = flight.price
+        business_price = int(economy_price * 1.5)
+        galaxium_price = int(economy_price * 3)
+        
+        # Create seat class entries
+        seat_classes.extend([
+            SeatClass(
+                flight_id=flight.flight_id,
+                class_type='economy',
+                price=economy_price,
+                seats_available=economy_seats,
+                total_seats=economy_seats
+            ),
+            SeatClass(
+                flight_id=flight.flight_id,
+                class_type='business',
+                price=business_price,
+                seats_available=business_seats,
+                total_seats=business_seats
+            ),
+            SeatClass(
+                flight_id=flight.flight_id,
+                class_type='galaxium',
+                price=galaxium_price,
+                seats_available=galaxium_seats,
+                total_seats=galaxium_seats
+            )
+        ])
+    
+    db.add_all(seat_classes)
+    db.commit()
+    
     # Add demo bookings
     user_ids = [user.user_id for user in db.query(User).all()]
-    flight_ids = [flight.flight_id for flight in db.query(Flight).all()]
+    all_seat_classes = db.query(SeatClass).all()
     statuses = ["booked", "cancelled", "completed"]
     bookings = []
     now = datetime.utcnow()
+    
     for i in range(20):
         user_id = random.choice(user_ids)
-        flight_id = random.choice(flight_ids)
+        seat_class = random.choice(all_seat_classes)
         status = random.choice(statuses)
         booking_time = (now - timedelta(days=random.randint(0, 30), hours=random.randint(0, 23))).isoformat() + "Z"
-        bookings.append(Booking(user_id=user_id, flight_id=flight_id, status=status, booking_time=booking_time))
+        bookings.append(Booking(
+            user_id=user_id,
+            flight_id=seat_class.flight_id,
+            seat_class_id=seat_class.seat_class_id,
+            status=status,
+            booking_time=booking_time
+        ))
+    
     db.add_all(bookings)
     db.commit()
     db.close()
-    print("Database seeded with elaborate demo data!")
+    print("Database seeded with elaborate demo data including seat classes!")
 
 if __name__ == "__main__":
-    seed() 
+    seed()
+
+# Made with Bob

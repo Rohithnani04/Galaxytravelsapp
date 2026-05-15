@@ -1,5 +1,14 @@
 // API Data Models matching backend schemas
 
+export interface SeatClass {
+  seat_class_id: number;
+  flight_id: number;
+  class_type: 'economy' | 'business' | 'galaxium';
+  price: number;
+  seats_available: number;
+  total_seats: number;
+}
+
 export interface Flight {
   flight_id: number;
   origin: string;
@@ -8,12 +17,14 @@ export interface Flight {
   arrival_time: string;
   price: number;
   seats_available: number;
+  seat_classes: SeatClass[];
 }
 
 export interface Booking {
   booking_id: number;
   user_id: number;
   flight_id: number;
+  seat_class_id: number;
   status: 'booked' | 'cancelled' | 'completed';
   booking_time: string;
 }
@@ -29,6 +40,7 @@ export interface BookingRequest {
   user_id: number;
   name: string;
   flight_id: number;
+  seat_class_id: number;
 }
 
 export interface UserRegistration {
@@ -46,6 +58,7 @@ export interface ErrorResponse {
 // Extended types for UI
 export interface BookingWithFlight extends Booking {
   flight?: Flight;
+  seat_class?: SeatClass;
 }
 
 export interface FlightFilters {
