@@ -28,14 +28,24 @@ def list_flights() -> list[FlightOut]:
 
 
 @mcp.tool()
-def book_flight(user_id: int, name: str, flight_id: int, seat_class_id: int) -> BookingOut:
-    """Book a seat on a specific flight for a user with a specific seat class.
-    Requires user_id, name, flight_id, and seat_class_id.
-    Decrements available seats if successful.
-    Returns booking details or raises an error if booking is not possible."""
+def book_flight(
+    user_id: int,
+    name: str,
+    flight_id: int,
+    seat_class_id: int,
+    passenger_name: str,
+    passenger_dob: str
+) -> BookingOut:
+    """Book a seat on a specific flight with age-based fare calculation.
+    Requires user_id, name, flight_id, seat_class_id, passenger_name, and passenger_dob (YYYY-MM-DD).
+    Automatically calculates fare based on passenger age and applies discounts.
+    Returns booking details with fare breakdown or raises an error if booking is not possible."""
     db = SessionLocal()
     try:
-        result = booking.book_flight(db, user_id, name, flight_id, seat_class_id)
+        result = booking.book_flight(
+            db, user_id, name, flight_id, seat_class_id,
+            passenger_name, passenger_dob
+        )
         if isinstance(result, ErrorResponse):
             raise Exception(result.details or result.error)
         return result
@@ -49,7 +59,10 @@ def get_bookings(user_id: int) -> list[BookingOut]:
     Returns a list of booking details for the user."""
     db = SessionLocal()
     try:
-        return booking.get_bookings(db, user_id)
+        result = booking.get_user_bookings(db, user_id)
+        if isinstance(result, ErrorResponse):
+            raise Exception(result.details or result.error)
+        return result
     finally:
         db.close()
 
@@ -144,17 +157,29 @@ def get_flights(db: Session = Depends(get_db)):
 
 @app.post("/book", response_model=Union[BookingOut, ErrorResponse], tags=["Bookings"])
 def book_flight_endpoint(request: BookingRequest, db: Session = Depends(get_db)):
-    """Book a seat on a specific flight for a user with a specific seat class.
+    """Book a seat on a specific flight with age-based fare calculation.
 
-    Requires user_id, name, flight_id, and seat_class_id. Decrements available seats if successful.
+    Requires user_id, name, flight_id, seat_class_id, passenger_name, and passenger_dob (YYYY-MM-DD).
+    Automatically calculates fare based on passenger age and applies appropriate discounts.
     """
-    return booking.book_flight(db, request.user_id, request.name, request.flight_id, request.seat_class_id)
+    return booking.book_flight(
+        db,
+        request.user_id,
+        request.name,
+        request.flight_id,
+        request.seat_class_id,
+        request.passenger_name,
+        request.passenger_dob
+    )
 
 
-@app.get("/bookings/{user_id}", response_model=list[BookingOut], tags=["Bookings"])
-def get_user_bookings(user_id: int, db: Session = Depends(get_db)):
+@app.get("/bookings/{user_id}", response_model=Union[list[BookingOut], ErrorResponse], tags=["Bookings"])
+def get_user_bookings_endpoint(user_id: int, db: Session = Depends(get_db)):
     """Retrieve all bookings for a specific user by user_id."""
-    return booking.get_bookings(db, user_id)
+    result = booking.get_user_bookings(db, user_id)
+    if isinstance(result, ErrorResponse):
+        return result
+    return result
 
 
 @app.post("/cancel/{booking_id}", response_model=Union[BookingOut, ErrorResponse], tags=["Bookings"])

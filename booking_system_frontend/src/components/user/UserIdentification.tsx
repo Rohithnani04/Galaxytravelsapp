@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ErrorResponse } from '../../types';
 import { Modal, Input, Button } from '../common';
 import { getUserByCredentials, registerUser, isErrorResponse } from '../../services/api';
 import { useUser } from '../../hooks/useUser';
@@ -68,8 +69,9 @@ export const UserIdentification = ({ isOpen, onClose, onSuccess }: UserIdentific
         onSuccess();
         onClose();
       }
-    } catch (error: any) {
-      toast.error(error.details || error.error || 'An error occurred');
+    } catch (error: unknown) {
+      const err = error as ErrorResponse;
+      toast.error(err.details || err.error || 'An error occurred');
     } finally {
       setIsLoading(false);
     }
@@ -90,7 +92,7 @@ export const UserIdentification = ({ isOpen, onClose, onSuccess }: UserIdentific
       size="sm"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <p className="text-star-white/70 text-sm mb-4">
+        <p className="text-sm mb-4" style={{ color: 'var(--cds-text-secondary)' }}>
           {isNewUser
             ? 'Create an account to book your flight'
             : 'Enter your name and email to continue'}
@@ -122,7 +124,8 @@ export const UserIdentification = ({ isOpen, onClose, onSuccess }: UserIdentific
           <button
             type="button"
             onClick={() => setIsNewUser(!isNewUser)}
-            className="text-sm text-cosmic-purple hover:text-nebula-pink transition-colors"
+            className="text-sm transition-colors"
+            style={{ color: 'var(--cds-link-primary)' }}
           >
             {isNewUser
               ? 'Already have an account? Sign in'

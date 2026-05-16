@@ -1,6 +1,7 @@
 from models import Base, User, Flight, Booking, SeatClass
 from db import engine, SessionLocal
 from datetime import datetime, timedelta
+from fare_calculator import calculate_age_from_dob, classify_passenger_type, calculate_fare
 import random
 
 def seed():
@@ -85,30 +86,68 @@ def seed():
     db.add_all(seat_classes)
     db.commit()
     
-    # Add demo bookings
-    user_ids = [user.user_id for user in db.query(User).all()]
+    # Add demo bookings with diverse passenger types
+    users_list = db.query(User).all()
     all_seat_classes = db.query(SeatClass).all()
-    statuses = ["booked", "cancelled", "completed"]
+    statuses = ["confirmed", "cancelled", "completed"]
     bookings = []
     now = datetime.utcnow()
     
-    for i in range(20):
-        user_id = random.choice(user_ids)
+    # Passenger names and age ranges for diversity
+    passenger_data = [
+        ("Baby Emma", 0, 3),      # Infant
+        ("Baby Liam", 0, 3),      # Infant
+        ("Child Olivia", 4, 8),   # Child
+        ("Child Noah", 4, 8),     # Child
+        ("Kid Ava", 8, 12),       # Kids
+        ("Kid Mason", 8, 12),     # Kids
+        ("Adult Sophia", 12, 60), # Adult
+        ("Adult James", 12, 60),  # Adult
+        ("Senior William", 60, 80), # Senior
+        ("Senior Isabella", 60, 80), # Senior
+    ]
+    
+    for i in range(30):
+        user = random.choice(users_list)
         seat_class = random.choice(all_seat_classes)
         status = random.choice(statuses)
-        booking_time = (now - timedelta(days=random.randint(0, 30), hours=random.randint(0, 23))).isoformat() + "Z"
+        booking_time = (now - timedelta(days=random.randint(0, 30), hours=random.randint(0, 23))).isoformat()
+        
+        # Select passenger type and generate appropriate data
+        passenger_name, min_age, max_age = random.choice(passenger_data)
+        age_years = random.randint(min_age, max_age)
+        
+        # Calculate DOB from age
+        dob = (now - timedelta(days=int(age_years * 365.25))).date().isoformat()
+        
+        # Classify passenger type and calculate fare
+        passenger_type = classify_passenger_type(age_years)
+        base_fare = seat_class.price
+        final_fare, discount_pct, discount_amt = calculate_fare(base_fare, passenger_type)
+        seat_required = 0 if passenger_type == "infant" else 1
+        
         bookings.append(Booking(
-            user_id=user_id,
+            user_id=user.user_id,
             flight_id=seat_class.flight_id,
             seat_class_id=seat_class.seat_class_id,
             status=status,
-            booking_time=booking_time
+            booking_time=booking_time,
+            cancellation_time=None,  # Will be set when booking is cancelled
+            passenger_name=passenger_name,
+            passenger_type=passenger_type,
+            passenger_age=age_years,
+            passenger_dob=dob,
+            seat_required=seat_required,
+            base_fare=base_fare,
+            discount_percentage=int(discount_pct),
+            discount_amount=discount_amt,
+            final_fare=final_fare
         ))
     
     db.add_all(bookings)
     db.commit()
     db.close()
-    print("Database seeded with elaborate demo data including seat classes!")
+    print("Database seeded with age-based fare system demo data!")
 
 if __name__ == "__main__":
     seed()

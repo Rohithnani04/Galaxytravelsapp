@@ -6,9 +6,8 @@ import { UserIdentification } from '../components/user/UserIdentification';
 import { BookingModal } from '../components/bookings/BookingModal';
 import { getFlights } from '../services/api';
 import { useUser } from '../hooks/useUser';
-import { Search, Filter } from 'lucide-react';
+import { Search, Filter } from '@carbon/icons-react';
 import toast from 'react-hot-toast';
-import { motion } from 'framer-motion';
 
 export const Flights = () => {
   const { user } = useUser();
@@ -24,6 +23,7 @@ export const Flights = () => {
   // Fetch flights on mount
   useEffect(() => {
     loadFlights();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Filter flights when search term changes
@@ -51,7 +51,7 @@ export const Flights = () => {
       const data = await getFlights();
       setFlights(data);
       setFilteredFlights(data);
-    } catch (error: any) {
+    } catch (error: unknown) {
       if (retryCount < MAX_RETRIES) {
         // Retry after delay
         toast.error(`Failed to load flights. Retrying... (${retryCount + 1}/${MAX_RETRIES})`);
@@ -60,7 +60,7 @@ export const Flights = () => {
       } else {
         // Max retries reached
         toast.error('Failed to load flights after multiple attempts');
-        console.error(error);
+        console.error('Failed to load flights:', error);
       }
     } finally {
       setIsLoading(false);
@@ -93,69 +93,66 @@ export const Flights = () => {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-center"
-      >
-        <h1 className="text-4xl md:text-5xl font-bold text-star-white mb-4">
-          Available <span className="bg-cosmic-gradient bg-clip-text text-transparent">Flights</span>
+      <div className="text-center">
+        <h1 className="text-4xl md:text-5xl font-bold mb-4" style={{ color: 'var(--cds-text-primary)' }}>
+          Available <span style={{ color: 'var(--cds-button-primary)' }}>Flights</span>
         </h1>
-        <p className="text-star-white/70 text-lg">
-          Choose your destination and embark on an interplanetary adventure
+        <p className="text-lg" style={{ color: 'var(--cds-text-secondary)' }}>
+          Choose your destination and embark on an adventure
         </p>
-      </motion.div>
+      </div>
 
       {/* Search and Filters */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="glass-card p-6"
+      <div 
+        className="p-6 rounded"
+        style={{ 
+          backgroundColor: 'var(--cds-layer-01)',
+          border: `1px solid var(--cds-border-subtle-01)`
+        }}
       >
         <div className="flex flex-col md:flex-row gap-4">
           {/* Search */}
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-star-white/50" size={20} />
+            <Search 
+              className="absolute left-3 top-1/2 -translate-y-1/2" 
+              size={20}
+              style={{ color: 'var(--cds-text-secondary)' }}
+            />
             <input
               type="text"
               placeholder="Search by origin or destination..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-lg text-star-white placeholder-star-white/50 focus:outline-none focus:ring-2 focus:ring-cosmic-purple"
+              className="w-full pl-10 pr-4 py-3 rounded"
+              style={{
+                backgroundColor: 'var(--cds-field-01)',
+                border: `1px solid var(--cds-border-subtle-01)`,
+                color: 'var(--cds-text-primary)'
+              }}
             />
           </div>
 
           {/* Filter indicator */}
-          <div className="flex items-center gap-2 text-star-white/70">
+          <div className="flex items-center gap-2" style={{ color: 'var(--cds-text-secondary)' }}>
             <Filter size={20} />
             <span className="text-sm">
               {filteredFlights.length} of {flights.length} flights
             </span>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* Flights Grid */}
       {isLoading ? (
         <LoadingSpinner size="lg" text="Loading flights..." />
       ) : filteredFlights.length === 0 ? (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="text-center py-12"
-        >
-          <p className="text-star-white/70 text-lg">
+        <div className="text-center py-12">
+          <p className="text-lg" style={{ color: 'var(--cds-text-secondary)' }}>
             {searchTerm ? 'No flights found matching your search' : 'No flights available'}
           </p>
-        </motion.div>
+        </div>
       ) : (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-        >
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredFlights.map((flight) => (
             <FlightCard
               key={flight.flight_id}
@@ -163,7 +160,7 @@ export const Flights = () => {
               onBook={handleBookFlight}
             />
           ))}
-        </motion.div>
+        </div>
       )}
 
       {/* User Identification Modal */}

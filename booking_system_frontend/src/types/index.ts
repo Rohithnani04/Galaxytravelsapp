@@ -25,8 +25,20 @@ export interface Booking {
   user_id: number;
   flight_id: number;
   seat_class_id: number;
-  status: 'booked' | 'cancelled' | 'completed';
+  status: 'confirmed' | 'cancelled' | 'completed';
   booking_time: string;
+  cancellation_time?: string | null; // ISO timestamp when booking was cancelled
+  // Passenger metadata (age-based fare system)
+  passenger_name: string;
+  passenger_type: 'infant' | 'child' | 'kids' | 'adult' | 'senior';
+  passenger_age: number;
+  passenger_dob: string;
+  seat_required: number; // 1=Yes, 0=No
+  // Fare breakdown
+  base_fare: number;
+  discount_percentage: number;
+  discount_amount: number;
+  final_fare: number;
 }
 
 export interface User {
@@ -41,6 +53,9 @@ export interface BookingRequest {
   name: string;
   flight_id: number;
   seat_class_id: number;
+  // Passenger metadata (required for age-based fare system)
+  passenger_name: string;
+  passenger_dob: string; // ISO format YYYY-MM-DD
 }
 
 export interface UserRegistration {

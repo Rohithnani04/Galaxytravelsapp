@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from models import User, Flight, Booking
+from models import User, Flight, Booking, SeatClass
 
 
 class TestFlightsEndpoint:
@@ -95,7 +95,7 @@ class TestBookEndpoint:
         user_response = client.post("/register", json=sample_user_data)
         user_id = user_response.json()["user_id"]
 
-        # Create flight
+        # Create flight and seat classes
         db_session.add(Flight(
             origin="Earth",
             destination="Mars",
@@ -107,11 +107,23 @@ class TestBookEndpoint:
         db_session.commit()
         flight = db_session.query(Flight).first()
 
+        # Create seat class for the flight
+        db_session.add(SeatClass(
+            flight_id=flight.flight_id,
+            class_type='economy',
+            price=1000000,
+            seats_available=3,
+            total_seats=3
+        ))
+        db_session.commit()
+        seat_class = db_session.query(SeatClass).first()
+
         # Book flight
         response = client.post("/book", json={
             "user_id": user_id,
             "name": sample_user_data["name"],
-            "flight_id": flight.flight_id
+            "flight_id": flight.flight_id,
+            "seat_class_id": seat_class.seat_class_id
         })
 
         assert response.status_code == 200
@@ -127,7 +139,8 @@ class TestBookEndpoint:
         response = client.post("/book", json={
             "user_id": user_id,
             "name": sample_user_data["name"],
-            "flight_id": 999
+            "flight_id": 999,
+            "seat_class_id": 1
         })
 
         assert response.status_code == 200
@@ -145,7 +158,7 @@ class TestBookingsEndpoint:
         user_response = client.post("/register", json=sample_user_data)
         user_id = user_response.json()["user_id"]
 
-        # Create flight and booking
+        # Create flight and seat classes
         db_session.add(Flight(
             origin="Earth",
             destination="Mars",
@@ -157,9 +170,21 @@ class TestBookingsEndpoint:
         db_session.commit()
         flight = db_session.query(Flight).first()
 
+        # Create seat class
+        db_session.add(SeatClass(
+            flight_id=flight.flight_id,
+            class_type='economy',
+            price=1000000,
+            seats_available=3,
+            total_seats=3
+        ))
+        db_session.commit()
+        seat_class = db_session.query(SeatClass).first()
+
         db_session.add(Booking(
             user_id=user_id,
             flight_id=flight.flight_id,
+            seat_class_id=seat_class.seat_class_id,
             status="booked",
             booking_time="2099-01-01T10:00:00Z"
         ))
@@ -187,7 +212,7 @@ class TestCancelEndpoint:
         user_response = client.post("/register", json=sample_user_data)
         user_id = user_response.json()["user_id"]
 
-        # Create flight and booking
+        # Create flight and seat classes
         db_session.add(Flight(
             origin="Earth",
             destination="Mars",
@@ -199,9 +224,21 @@ class TestCancelEndpoint:
         db_session.commit()
         flight = db_session.query(Flight).first()
 
+        # Create seat class
+        db_session.add(SeatClass(
+            flight_id=flight.flight_id,
+            class_type='economy',
+            price=1000000,
+            seats_available=2,
+            total_seats=2
+        ))
+        db_session.commit()
+        seat_class = db_session.query(SeatClass).first()
+
         db_session.add(Booking(
             user_id=user_id,
             flight_id=flight.flight_id,
+            seat_class_id=seat_class.seat_class_id,
             status="booked",
             booking_time="2099-01-01T10:00:00Z"
         ))

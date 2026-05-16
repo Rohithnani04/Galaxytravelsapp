@@ -30,9 +30,12 @@ class FlightOut(BaseModel):
 
 class BookingRequest(BaseModel):
     user_id: int
-    name: str
+    name: str  # User's name for validation
     flight_id: int
     seat_class_id: int
+    # Passenger metadata (all required for age-based fare system)
+    passenger_name: str
+    passenger_dob: str  # ISO format YYYY-MM-DD (mandatory)
 
 
 class BookingOut(BaseModel):
@@ -42,6 +45,18 @@ class BookingOut(BaseModel):
     seat_class_id: int
     status: str
     booking_time: str
+    cancellation_time: Optional[str] = None  # ISO timestamp when booking was cancelled
+    # Passenger metadata
+    passenger_name: str
+    passenger_type: str  # "infant", "child", "kids", "adult", "senior"
+    passenger_age: int
+    passenger_dob: str
+    seat_required: int  # 1=Yes, 0=No
+    # Fare breakdown
+    base_fare: int
+    discount_percentage: int
+    discount_amount: int
+    final_fare: int
 
     class Config:
         from_attributes = True

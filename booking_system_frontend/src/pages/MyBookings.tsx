@@ -1,13 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { Booking, Flight } from '../types';
+import type { Booking, Flight, ErrorResponse } from '../types';
 import { LoadingSpinner, Modal, Button } from '../components/common';
 import { BookingCard } from '../components/bookings/BookingCard';
 import { getUserBookings, getFlights, cancelBooking, isErrorResponse } from '../services/api';
 import { useUser } from '../hooks/useUser';
-import { AlertCircle } from 'lucide-react';
+import { WarningAlt } from '@carbon/icons-react';
 import toast from 'react-hot-toast';
-import { motion } from 'framer-motion';
 
 export const MyBookings = () => {
   const { user } = useUser();
@@ -25,6 +24,7 @@ export const MyBookings = () => {
       return;
     }
     loadData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, navigate]);
 
   const loadData = async () => {
@@ -36,11 +36,26 @@ export const MyBookings = () => {
         getUserBookings(user.user_id),
         getFlights(),
       ]);
-      setBookings(bookingsData);
-      setFlights(flightsData);
-    } catch (error: any) {
+      
+      // Handle error responses
+      if (isErrorResponse(bookingsData)) {
+        toast.error(bookingsData.details || bookingsData.error);
+        setBookings([]);
+      } else {
+        setBookings(Array.isArray(bookingsData) ? bookingsData : []);
+      }
+      
+      if (isErrorResponse(flightsData)) {
+        toast.error('Failed to load flights');
+        setFlights([]);
+      } else {
+        setFlights(Array.isArray(flightsData) ? flightsData : []);
+      }
+    } catch (error: unknown) {
       toast.error('Failed to load bookings');
       console.error(error);
+      setBookings([]);
+      setFlights([]);
     } finally {
       setIsLoading(false);
     }
@@ -67,8 +82,9 @@ export const MyBookings = () => {
 
       toast.success('Booking cancelled successfully');
       loadData(); // Reload bookings
-    } catch (error: any) {
-      toast.error(error.details || error.error || 'Failed to cancel booking');
+    } catch (error: unknown) {
+      const err = error as ErrorResponse;
+      toast.error(err.details || err.error || 'Failed to cancel booking');
     } finally {
       setCancellingId(null);
       setBookingToCancel(null);
@@ -79,8 +95,9 @@ export const MyBookings = () => {
     return flights.find((f) => f.flight_id === booking.flight_id);
   };
 
-  const activeBookings = bookings.filter((b) => b.status === 'booked');
-  const pastBookings = bookings.filter((b) => b.status !== 'booked');
+  const activeBookings = bookings.filter((b) => b.status === 'confirmed');
+  const cancelledBookings = bookings.filter((b) => b.status === 'cancelled');
+  const completedBookings = bookings.filter((b) => b.status === 'completed');
 
   if (!user) {
     return null;
@@ -89,48 +106,42 @@ export const MyBookings = () => {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-center"
-      >
-        <h1 className="text-4xl md:text-5xl font-bold text-star-white mb-4">
-          My <span className="bg-cosmic-gradient bg-clip-text text-transparent">Bookings</span>
+      <div className="text-center">
+        <h1 className="text-4xl md:text-5xl font-bold mb-4" style={{ color: 'var(--cds-text-primary)' }}>
+          My <span style={{ color: 'var(--cds-button-primary)' }}>Bookings</span>
         </h1>
-        <p className="text-star-white/70 text-lg">
-          Manage your space travel reservations
+        <p className="text-lg" style={{ color: 'var(--cds-text-secondary)' }}>
+          Manage your travel reservations
         </p>
-      </motion.div>
+      </div>
 
       {isLoading ? (
         <LoadingSpinner size="lg" text="Loading your bookings..." />
       ) : bookings.length === 0 ? (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="glass-card p-12 text-center"
+        <div 
+          className="p-12 text-center rounded"
+          style={{ 
+            backgroundColor: 'var(--cds-layer-01)',
+            border: `1px solid var(--cds-border-subtle-01)`
+          }}
         >
-          <AlertCircle className="mx-auto mb-4 text-star-white/50" size={48} />
-          <h3 className="text-xl font-semibold text-star-white mb-2">
+          <WarningAlt size={48} style={{ color: 'var(--cds-text-secondary)', margin: '0 auto 1rem' }} />
+          <h3 className="text-xl font-semibold mb-2" style={{ color: 'var(--cds-text-primary)' }}>
             No bookings yet
           </h3>
-          <p className="text-star-white/70 mb-6">
-            Start your space adventure by booking your first flight!
+          <p className="mb-6" style={{ color: 'var(--cds-text-secondary)' }}>
+            Start your adventure by booking your first flight!
           </p>
           <Button onClick={() => navigate('/flights')}>
             Browse Flights
           </Button>
-        </motion.div>
+        </div>
       ) : (
         <div className="space-y-8">
           {/* Active Bookings */}
           {activeBookings.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-            >
-              <h2 className="text-2xl font-bold text-star-white mb-4">
+            <div>
+              <h2 className="text-2xl font-bold mb-4" style={{ color: 'var(--cds-text-primary)' }}>
                 Active Bookings ({activeBookings.length})
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -144,21 +155,17 @@ export const MyBookings = () => {
                   />
                 ))}
               </div>
-            </motion.div>
+            </div>
           )}
 
-          {/* Past Bookings */}
-          {pastBookings.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-            >
-              <h2 className="text-2xl font-bold text-star-white mb-4">
-                Past Bookings ({pastBookings.length})
+          {/* Cancelled Bookings */}
+          {cancelledBookings.length > 0 && (
+            <div>
+              <h2 className="text-2xl font-bold mb-4" style={{ color: 'var(--cds-text-primary)' }}>
+                Cancelled Bookings ({cancelledBookings.length})
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {pastBookings.map((booking) => (
+                {cancelledBookings.map((booking) => (
                   <BookingCard
                     key={booking.booking_id}
                     booking={booking}
@@ -167,7 +174,26 @@ export const MyBookings = () => {
                   />
                 ))}
               </div>
-            </motion.div>
+            </div>
+          )}
+
+          {/* Completed Bookings */}
+          {completedBookings.length > 0 && (
+            <div>
+              <h2 className="text-2xl font-bold mb-4" style={{ color: 'var(--cds-text-primary)' }}>
+                Completed Bookings ({completedBookings.length})
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {completedBookings.map((booking) => (
+                  <BookingCard
+                    key={booking.booking_id}
+                    booking={booking}
+                    flight={getFlightForBooking(booking)}
+                    onCancel={handleCancelClick}
+                  />
+                ))}
+              </div>
+            </div>
           )}
         </div>
       )}
@@ -180,7 +206,7 @@ export const MyBookings = () => {
         size="sm"
       >
         <div className="space-y-4">
-          <p className="text-star-white/70">
+          <p style={{ color: 'var(--cds-text-secondary)' }}>
             Are you sure you want to cancel this booking? This action cannot be undone.
           </p>
           <div className="flex gap-3">

@@ -40,5 +40,19 @@ class Booking(Base):
     seat_class_id = Column(Integer, ForeignKey('seat_classes.seat_class_id'), nullable=False)
     status = Column(String, nullable=False)
     booking_time = Column(String, nullable=False)
+    cancellation_time = Column(String, nullable=True)  # ISO timestamp when booking was cancelled
+    
+    # Passenger metadata fields (age-based fare system)
+    passenger_name = Column(String, nullable=False)  # Name of the passenger
+    passenger_type = Column(String, nullable=False)  # "infant", "child", "kids", "adult", "senior"
+    passenger_age = Column(Integer, nullable=False)  # Age in years (calculated from DOB)
+    passenger_dob = Column(String, nullable=False)  # Date of birth in ISO format (YYYY-MM-DD)
+    seat_required = Column(Integer, nullable=False, default=1)  # 1=Yes, 0=No (SQLite doesn't have boolean)
+    
+    # Fare breakdown fields
+    base_fare = Column(Integer, nullable=False)  # Original fare before discount
+    discount_percentage = Column(Integer, nullable=False, default=0)  # Discount percentage applied
+    discount_amount = Column(Integer, nullable=False, default=0)  # Discount amount in currency
+    final_fare = Column(Integer, nullable=False)  # Final fare after discount
 
 # Made with Bob
