@@ -28,6 +28,11 @@ class FlightOut(BaseModel):
         from_attributes = True
 
 
+class PassengerData(BaseModel):
+    passenger_name: str
+    passenger_dob: str
+
+
 class BookingRequest(BaseModel):
     user_id: int
     name: str  # User's name for validation
@@ -38,6 +43,31 @@ class BookingRequest(BaseModel):
     passenger_dob: str  # ISO format YYYY-MM-DD (mandatory)
 
 
+class MultiPassengerBookingRequest(BaseModel):
+    user_id: int
+    name: str
+    flight_id: int
+    seat_class_id: int
+    passengers: List[PassengerData]
+
+
+class BookingPassengerOut(BaseModel):
+    passenger_id: int
+    booking_id: int
+    passenger_name: str
+    passenger_type: str
+    passenger_age: int
+    passenger_dob: str
+    seat_required: int
+    base_fare: int
+    discount_percentage: int
+    discount_amount: int
+    final_fare: int
+
+    class Config:
+        from_attributes = True
+
+
 class BookingOut(BaseModel):
     booking_id: int
     user_id: int
@@ -46,6 +76,10 @@ class BookingOut(BaseModel):
     status: str
     booking_time: str
     cancellation_time: Optional[str] = None  # ISO timestamp when booking was cancelled
+    total_passengers: int = 1
+    total_fare: int
+    seats_consumed: int
+    passengers: List[BookingPassengerOut] = []
     # Passenger metadata
     passenger_name: str
     passenger_type: str  # "infant", "child", "kids", "adult", "senior"
@@ -81,5 +115,22 @@ class ErrorResponse(BaseModel):
     error: str
     error_code: str
     details: Optional[str] = None
+
+
+class MultiPassengerBookingOut(BaseModel):
+    booking_id: int
+    user_id: int
+    flight_id: int
+    seat_class_id: int
+    status: str
+    booking_time: str
+    cancellation_time: Optional[str] = None
+    total_passengers: int
+    total_fare: int
+    seats_consumed: int
+    passengers: List[BookingPassengerOut]
+
+    class Config:
+        from_attributes = True
 
 # Made with Bob

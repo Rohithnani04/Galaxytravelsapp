@@ -1,6 +1,6 @@
 from models import Base, User, Flight, Booking, SeatClass
 from db import engine, SessionLocal
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 from fare_calculator import calculate_age_from_dob, classify_passenger_type, calculate_fare
 import random
 
@@ -91,7 +91,7 @@ def seed():
     all_seat_classes = db.query(SeatClass).all()
     statuses = ["confirmed", "cancelled", "completed"]
     bookings = []
-    now = datetime.utcnow()
+    now = datetime.now(UTC)
     
     # Passenger names and age ranges for diversity
     passenger_data = [
@@ -133,6 +133,9 @@ def seed():
             status=status,
             booking_time=booking_time,
             cancellation_time=None,  # Will be set when booking is cancelled
+            total_passengers=1,  # Single passenger booking
+            total_fare=final_fare,  # Total fare equals final fare for single passenger
+            seats_consumed=seat_required,  # Seats consumed (0 for infants, 1 for others)
             passenger_name=passenger_name,
             passenger_type=passenger_type,
             passenger_age=age_years,

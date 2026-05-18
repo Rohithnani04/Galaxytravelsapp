@@ -4,7 +4,32 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from models import User, Flight, Booking, SeatClass
+from models import Flight, Booking, SeatClass
+
+
+def create_flight_and_class(db_session):
+    """Create shared REST booking test data."""
+    test_flight = Flight(
+        origin="Earth",
+        destination="Mars",
+        departure_time="2099-01-01T09:00:00Z",
+        arrival_time="2099-01-01T17:00:00Z",
+        price=1000000,
+        seats_available=5
+    )
+    db_session.add(test_flight)
+    db_session.commit()
+
+    seat_class = SeatClass(
+        flight_id=test_flight.flight_id,
+        class_type='economy',
+        price=1000000,
+        seats_available=3,
+        total_seats=3
+    )
+    db_session.add(seat_class)
+    db_session.commit()
+    return test_flight, seat_class
 
 
 class TestFlightsEndpoint:
@@ -55,7 +80,7 @@ class TestRegisterEndpoint:
 
         assert response.status_code == 200
         data = response.json()
-        assert data["success"] == False
+        assert data["success"] is False
         assert data["error_code"] == "EMAIL_EXISTS"
 
 
@@ -82,54 +107,35 @@ class TestUserEndpoint:
         )
         assert response.status_code == 200
         data = response.json()
-        assert data["success"] == False
+        assert data["success"] is False
         assert data["error_code"] == "USER_NOT_FOUND"
 
 
 class TestBookEndpoint:
-    """Test /book endpoint."""
+    """Test booking endpoints."""
 
     def test_book_flight_success(self, client, db_session, sample_user_data):
-        """Test successful flight booking."""
-        # Register user
+        """Test successful single-passenger flight booking."""
         user_response = client.post("/register", json=sample_user_data)
         user_id = user_response.json()["user_id"]
+        flight, seat_class = create_flight_and_class(db_session)
 
-        # Create flight and seat classes
-        db_session.add(Flight(
-            origin="Earth",
-            destination="Mars",
-            departure_time="2099-01-01T09:00:00Z",
-            arrival_time="2099-01-01T17:00:00Z",
-            price=1000000,
-            seats_available=5
-        ))
-        db_session.commit()
-        flight = db_session.query(Flight).first()
-
-        # Create seat class for the flight
-        db_session.add(SeatClass(
-            flight_id=flight.flight_id,
-            class_type='economy',
-            price=1000000,
-            seats_available=3,
-            total_seats=3
-        ))
-        db_session.commit()
-        seat_class = db_session.query(SeatClass).first()
-
-        # Book flight
         response = client.post("/book", json={
             "user_id": user_id,
             "name": sample_user_data["name"],
             "flight_id": flight.flight_id,
-            "seat_class_id": seat_class.seat_class_id
+            "seat_class_id": seat_class.seat_class_id,
+            "passenger_name": "Adult Passenger",
+            "passenger_dob": "1990-01-01"
         })
 
         assert response.status_code == 200
         data = response.json()
-        assert data["status"] == "booked"
+        assert data["status"] == "confirmed"
         assert data["user_id"] == user_id
+        assert data["passenger_type"] == "adult"
+        assert data["total_passengers"] == 1
+        assert data["seats_consumed"] == 1
 
     def test_book_flight_not_found(self, client, db_session, sample_user_data):
         """Test booking non-existent flight."""
@@ -140,13 +146,63 @@ class TestBookEndpoint:
             "user_id": user_id,
             "name": sample_user_data["name"],
             "flight_id": 999,
-            "seat_class_id": 1
+            "seat_class_id": 1,
+            "passenger_name": "Adult Passenger",
+            "passenger_dob": "1990-01-01"
         })
 
         assert response.status_code == 200
         data = response.json()
-        assert data["success"] == False
+        assert data["success"] is False
         assert data["error_code"] == "FLIGHT_NOT_FOUND"
+
+    def test_book_multi_passenger_success(self, client, db_session, sample_user_data):
+        """Test successful adult plus infant multi-passenger booking."""
+        user_response = client.post("/register", json=sample_user_data)
+        user_id = user_response.json()["user_id"]
+        flight, seat_class = create_flight_and_class(db_session)
+
+        response = client.post("/bookings/multi-passenger", json={
+            "user_id": user_id,
+            "name": sample_user_data["name"],
+            "flight_id": flight.flight_id,
+            "seat_class_id": seat_class.seat_class_id,
+            "passengers": [
+                {"passenger_name": "Adult One", "passenger_dob": "1990-01-01"},
+                {"passenger_name": "Baby One", "passenger_dob": "2024-06-01"}
+            ]
+        })
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "confirmed"
+        assert data["total_passengers"] == 2
+        assert data["seats_consumed"] == 1
+        assert len(data["passengers"]) == 2
+        assert {passenger["passenger_type"] for passenger in data["passengers"]} == {"adult", "infant"}
+
+    def test_book_multi_passenger_ratio_fails(self, client, db_session, sample_user_data):
+        """Test adult-infant ratio validation through REST."""
+        user_response = client.post("/register", json=sample_user_data)
+        user_id = user_response.json()["user_id"]
+        flight, seat_class = create_flight_and_class(db_session)
+
+        response = client.post("/bookings/multi-passenger", json={
+            "user_id": user_id,
+            "name": sample_user_data["name"],
+            "flight_id": flight.flight_id,
+            "seat_class_id": seat_class.seat_class_id,
+            "passengers": [
+                {"passenger_name": "Adult One", "passenger_dob": "1990-01-01"},
+                {"passenger_name": "Baby One", "passenger_dob": "2024-06-01"},
+                {"passenger_name": "Baby Two", "passenger_dob": "2024-05-01"}
+            ]
+        })
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["success"] is False
+        assert data["error_code"] == "INFANT_ADULT_RATIO_EXCEEDED"
 
 
 class TestBookingsEndpoint:
@@ -154,53 +210,32 @@ class TestBookingsEndpoint:
 
     def test_get_bookings_success(self, client, db_session, sample_user_data):
         """Test getting user bookings."""
-        # Register user
         user_response = client.post("/register", json=sample_user_data)
         user_id = user_response.json()["user_id"]
+        flight, seat_class = create_flight_and_class(db_session)
 
-        # Create flight and seat classes
-        db_session.add(Flight(
-            origin="Earth",
-            destination="Mars",
-            departure_time="2099-01-01T09:00:00Z",
-            arrival_time="2099-01-01T17:00:00Z",
-            price=1000000,
-            seats_available=5
-        ))
-        db_session.commit()
-        flight = db_session.query(Flight).first()
-
-        # Create seat class
-        db_session.add(SeatClass(
-            flight_id=flight.flight_id,
-            class_type='economy',
-            price=1000000,
-            seats_available=3,
-            total_seats=3
-        ))
-        db_session.commit()
-        seat_class = db_session.query(SeatClass).first()
-
-        db_session.add(Booking(
-            user_id=user_id,
-            flight_id=flight.flight_id,
-            seat_class_id=seat_class.seat_class_id,
-            status="booked",
-            booking_time="2099-01-01T10:00:00Z"
-        ))
-        db_session.commit()
+        client.post("/book", json={
+            "user_id": user_id,
+            "name": sample_user_data["name"],
+            "flight_id": flight.flight_id,
+            "seat_class_id": seat_class.seat_class_id,
+            "passenger_name": "Adult Passenger",
+            "passenger_dob": "1990-01-01"
+        })
 
         response = client.get(f"/bookings/{user_id}")
         assert response.status_code == 200
         data = response.json()
         assert len(data) == 1
-        assert data[0]["status"] == "booked"
+        assert data[0]["status"] == "confirmed"
 
-    def test_get_bookings_empty(self, client, db_session):
-        """Test getting bookings when user has none."""
+    def test_get_bookings_user_not_found(self, client, db_session):
+        """Test getting bookings for missing user."""
         response = client.get("/bookings/999")
         assert response.status_code == 200
-        assert response.json() == []
+        data = response.json()
+        assert data["success"] is False
+        assert data["error_code"] == "USER_NOT_FOUND"
 
 
 class TestCancelEndpoint:
@@ -208,44 +243,21 @@ class TestCancelEndpoint:
 
     def test_cancel_booking_success(self, client, db_session, sample_user_data):
         """Test successful booking cancellation."""
-        # Register user
         user_response = client.post("/register", json=sample_user_data)
         user_id = user_response.json()["user_id"]
+        flight, seat_class = create_flight_and_class(db_session)
 
-        # Create flight and seat classes
-        db_session.add(Flight(
-            origin="Earth",
-            destination="Mars",
-            departure_time="2099-01-01T09:00:00Z",
-            arrival_time="2099-01-01T17:00:00Z",
-            price=1000000,
-            seats_available=4
-        ))
-        db_session.commit()
-        flight = db_session.query(Flight).first()
+        booking_response = client.post("/book", json={
+            "user_id": user_id,
+            "name": sample_user_data["name"],
+            "flight_id": flight.flight_id,
+            "seat_class_id": seat_class.seat_class_id,
+            "passenger_name": "Adult Passenger",
+            "passenger_dob": "1990-01-01"
+        })
+        booking_id = booking_response.json()["booking_id"]
 
-        # Create seat class
-        db_session.add(SeatClass(
-            flight_id=flight.flight_id,
-            class_type='economy',
-            price=1000000,
-            seats_available=2,
-            total_seats=2
-        ))
-        db_session.commit()
-        seat_class = db_session.query(SeatClass).first()
-
-        db_session.add(Booking(
-            user_id=user_id,
-            flight_id=flight.flight_id,
-            seat_class_id=seat_class.seat_class_id,
-            status="booked",
-            booking_time="2099-01-01T10:00:00Z"
-        ))
-        db_session.commit()
-        booking = db_session.query(Booking).first()
-
-        response = client.post(f"/cancel/{booking.booking_id}")
+        response = client.post(f"/cancel/{booking_id}")
         assert response.status_code == 200
         data = response.json()
         assert data["status"] == "cancelled"
@@ -255,7 +267,7 @@ class TestCancelEndpoint:
         response = client.post("/cancel/999")
         assert response.status_code == 200
         data = response.json()
-        assert data["success"] == False
+        assert data["success"] is False
         assert data["error_code"] == "BOOKING_NOT_FOUND"
 
 
@@ -267,3 +279,6 @@ class TestHealthEndpoint:
         response = client.get("/")
         assert response.status_code == 200
         assert response.json() == {"status": "OK"}
+
+
+# Made with Bob

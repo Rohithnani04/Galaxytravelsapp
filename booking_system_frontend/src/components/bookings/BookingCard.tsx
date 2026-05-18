@@ -53,6 +53,21 @@ export const BookingCard = ({ booking, flight, onCancel, isCancelling }: Booking
 
   const canCancel = booking.status === 'confirmed';
   const passengerTypeInfo = PASSENGER_TYPE_LABELS[booking.passenger_type];
+  const passengers = booking.passengers?.length > 0
+    ? booking.passengers
+    : [{
+        passenger_id: booking.booking_id,
+        booking_id: booking.booking_id,
+        passenger_name: booking.passenger_name,
+        passenger_type: booking.passenger_type,
+        passenger_age: booking.passenger_age,
+        passenger_dob: booking.passenger_dob,
+        seat_required: booking.seat_required,
+        base_fare: booking.base_fare,
+        discount_percentage: booking.discount_percentage,
+        discount_amount: booking.discount_amount,
+        final_fare: booking.final_fare
+      }];
 
   return (
     <Card>
@@ -119,62 +134,79 @@ export const BookingCard = ({ booking, flight, onCancel, isCancelling }: Booking
           </div>
 
           {/* Passenger Information */}
-          <div className="p-3 rounded" style={{ 
-            backgroundColor: 'var(--cds-layer-02)', 
-            border: `1px solid var(--cds-border-subtle-01)` 
+          <div className="p-3 rounded" style={{
+            backgroundColor: 'var(--cds-layer-02)',
+            border: `1px solid var(--cds-border-subtle-01)`
           }}>
             <div className="flex items-center gap-2 mb-2">
               <User size={16} style={{ color: 'var(--cds-button-primary)' }} />
-              <h4 className="text-sm font-semibold" style={{ color: 'var(--cds-text-primary)' }}>Passenger Details</h4>
+              <h4 className="text-sm font-semibold" style={{ color: 'var(--cds-text-primary)' }}>
+                Passenger Details ({booking.total_passengers})
+              </h4>
             </div>
-            <div className="space-y-1">
-              <p className="text-sm font-medium" style={{ color: 'var(--cds-text-primary)' }}>{booking.passenger_name}</p>
-              <div className="flex items-center gap-2">
-                <span className="text-lg">{passengerTypeInfo.icon}</span>
-                <span className="text-xs font-medium" style={{ color: passengerTypeInfo.color }}>
-                  {passengerTypeInfo.label} ({booking.passenger_age} years)
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--cds-text-secondary)' }}>
-                {booking.seat_required === 1 ? (
-                  <>
-                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--cds-support-success)' }}></span>
-                    Seat Allocated
-                  </>
-                ) : (
-                  <>
-                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--cds-support-warning)' }}></span>
-                    No Seat Required
-                  </>
-                )}
-              </div>
+            <div className="space-y-3">
+              {passengers.map((passenger) => {
+                const passengerInfo = PASSENGER_TYPE_LABELS[passenger.passenger_type];
+                return (
+                  <div key={passenger.passenger_id} className="pb-3 last:pb-0" style={{ borderBottom: `1px solid var(--cds-border-subtle-01)` }}>
+                    <p className="text-sm font-medium" style={{ color: 'var(--cds-text-primary)' }}>{passenger.passenger_name}</p>
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">{passengerInfo.icon}</span>
+                      <span className="text-xs font-medium" style={{ color: passengerInfo.color }}>
+                        {passengerInfo.label} ({passenger.passenger_age} years)
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs mt-1" style={{ color: 'var(--cds-text-secondary)' }}>
+                      {passenger.seat_required === 1 ? (
+                        <>
+                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--cds-support-success)' }}></span>
+                          Seat Allocated
+                        </>
+                      ) : (
+                        <>
+                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--cds-support-warning)' }}></span>
+                          No Seat Required
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
           {/* Fare Breakdown */}
-          <div className="p-3 rounded" style={{ 
-            backgroundColor: 'var(--cds-layer-02)', 
-            border: `1px solid var(--cds-border-subtle-01)` 
+          <div className="p-3 rounded" style={{
+            backgroundColor: 'var(--cds-layer-02)',
+            border: `1px solid var(--cds-border-subtle-01)`
           }}>
             <div className="flex items-center gap-2 mb-2">
               <Tag size={16} style={{ color: 'var(--cds-button-primary)' }} />
               <h4 className="text-sm font-semibold" style={{ color: 'var(--cds-text-primary)' }}>Fare Breakdown</h4>
             </div>
-            <div className="space-y-1">
-              <div className="flex justify-between text-sm">
-                <span style={{ color: 'var(--cds-text-secondary)' }}>Base Fare</span>
-                <span style={{ color: 'var(--cds-text-primary)' }}>{formatCurrency(booking.base_fare)}</span>
-              </div>
-              {booking.discount_percentage > 0 && (
-                <div className="flex justify-between text-sm" style={{ color: 'var(--cds-support-success)' }}>
-                  <span>Discount ({booking.discount_percentage}%)</span>
-                  <span>- {formatCurrency(booking.discount_amount)}</span>
+            <div className="space-y-2">
+              {passengers.map((passenger) => (
+                <div key={passenger.passenger_id} className="text-sm">
+                  <div className="flex justify-between">
+                    <span style={{ color: 'var(--cds-text-secondary)' }}>{passenger.passenger_name}</span>
+                    <span style={{ color: 'var(--cds-text-primary)' }}>{formatCurrency(passenger.final_fare)}</span>
+                  </div>
+                  {passenger.discount_percentage > 0 && (
+                    <div className="flex justify-between text-xs" style={{ color: 'var(--cds-support-success)' }}>
+                      <span>Discount ({passenger.discount_percentage}%)</span>
+                      <span>- {formatCurrency(passenger.discount_amount)}</span>
+                    </div>
+                  )}
                 </div>
-              )}
+              ))}
+              <div className="flex justify-between text-sm">
+                <span style={{ color: 'var(--cds-text-secondary)' }}>Seats Consumed</span>
+                <span style={{ color: 'var(--cds-text-primary)' }}>{booking.seats_consumed}</span>
+              </div>
               <div className="pt-2 flex justify-between" style={{ borderTop: `1px solid var(--cds-border-subtle-01)` }}>
-                <span className="text-sm font-semibold" style={{ color: 'var(--cds-text-primary)' }}>Final Fare</span>
+                <span className="text-sm font-semibold" style={{ color: 'var(--cds-text-primary)' }}>Total Fare</span>
                 <span className="text-lg font-bold" style={{ color: 'var(--cds-text-primary)' }}>
-                  {formatCurrency(booking.final_fare)}
+                  {formatCurrency(booking.total_fare)}
                 </span>
               </div>
             </div>

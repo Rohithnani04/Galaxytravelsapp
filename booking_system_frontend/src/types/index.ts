@@ -20,6 +20,20 @@ export interface Flight {
   seat_classes: SeatClass[];
 }
 
+export interface BookingPassenger {
+  passenger_id: number;
+  booking_id: number;
+  passenger_name: string;
+  passenger_type: 'infant' | 'child' | 'kids' | 'adult' | 'senior';
+  passenger_age: number;
+  passenger_dob: string;
+  seat_required: number;
+  base_fare: number;
+  discount_percentage: number;
+  discount_amount: number;
+  final_fare: number;
+}
+
 export interface Booking {
   booking_id: number;
   user_id: number;
@@ -28,6 +42,10 @@ export interface Booking {
   status: 'confirmed' | 'cancelled' | 'completed';
   booking_time: string;
   cancellation_time?: string | null; // ISO timestamp when booking was cancelled
+  total_passengers: number;
+  total_fare: number;
+  seats_consumed: number;
+  passengers: BookingPassenger[];
   // Passenger metadata (age-based fare system)
   passenger_name: string;
   passenger_type: 'infant' | 'child' | 'kids' | 'adult' | 'senior';
@@ -56,6 +74,31 @@ export interface BookingRequest {
   // Passenger metadata (required for age-based fare system)
   passenger_name: string;
   passenger_dob: string; // ISO format YYYY-MM-DD
+}
+
+export interface MultiPassengerBookingRequest {
+  user_id: number;
+  name: string;
+  flight_id: number;
+  seat_class_id: number;
+  passengers: Array<{
+    passenger_name: string;
+    passenger_dob: string;
+  }>;
+}
+
+export interface MultiPassengerBooking {
+  booking_id: number;
+  user_id: number;
+  flight_id: number;
+  seat_class_id: number;
+  status: 'confirmed' | 'cancelled' | 'completed';
+  booking_time: string;
+  cancellation_time?: string | null;
+  total_passengers: number;
+  total_fare: number;
+  seats_consumed: number;
+  passengers: BookingPassenger[];
 }
 
 export interface UserRegistration {

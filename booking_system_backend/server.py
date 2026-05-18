@@ -7,7 +7,16 @@ from typing import Union
 from db import SessionLocal, init_db, get_db
 from seed import seed
 from services import flight, user, booking
-from schemas import FlightOut, BookingOut, UserOut, ErrorResponse, BookingRequest, UserRegistration
+from schemas import (
+    FlightOut,
+    BookingOut,
+    UserOut,
+    ErrorResponse,
+    BookingRequest,
+    UserRegistration,
+    MultiPassengerBookingRequest,
+    MultiPassengerBookingOut
+)
 
 
 # ==================== MCP SERVER (for AI agents) ====================
@@ -45,6 +54,27 @@ def book_flight(
         result = booking.book_flight(
             db, user_id, name, flight_id, seat_class_id,
             passenger_name, passenger_dob
+        )
+        if isinstance(result, ErrorResponse):
+            raise Exception(result.details or result.error)
+        return result
+    finally:
+        db.close()
+
+
+@mcp.tool()
+def book_flight_multi_passenger(
+    user_id: int,
+    name: str,
+    flight_id: int,
+    seat_class_id: int,
+    passengers: list[dict]
+) -> MultiPassengerBookingOut:
+    """Book multiple passengers on a specific flight in one transaction."""
+    db = SessionLocal()
+    try:
+        result = booking.book_flight_multi_passenger(
+            db, user_id, name, flight_id, seat_class_id, passengers
         )
         if isinstance(result, ErrorResponse):
             raise Exception(result.details or result.error)
@@ -170,6 +200,19 @@ def book_flight_endpoint(request: BookingRequest, db: Session = Depends(get_db))
         request.seat_class_id,
         request.passenger_name,
         request.passenger_dob
+    )
+
+
+@app.post("/bookings/multi-passenger", response_model=Union[MultiPassengerBookingOut, ErrorResponse], tags=["Bookings"])
+def book_multi_passenger_endpoint(request: MultiPassengerBookingRequest, db: Session = Depends(get_db)):
+    """Book multiple passengers on a flight with infant-adult ratio validation."""
+    return booking.book_flight_multi_passenger(
+        db,
+        request.user_id,
+        request.name,
+        request.flight_id,
+        request.seat_class_id,
+        [passenger.model_dump() for passenger in request.passengers]
     )
 
 

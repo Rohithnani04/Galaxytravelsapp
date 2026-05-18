@@ -6,6 +6,8 @@ import type {
   BookingRequest,
   UserRegistration,
   ErrorResponse,
+  MultiPassengerBookingRequest,
+  MultiPassengerBooking,
 } from '../types';
 
 // Create axios instance with base configuration
@@ -82,10 +84,20 @@ export const bookFlight = async (
 };
 
 /**
+ * Book multiple passengers on one flight
+ */
+export const bookFlightMultiPassenger = async (
+  data: MultiPassengerBookingRequest
+): Promise<MultiPassengerBooking | ErrorResponse> => {
+  const response = await api.post<MultiPassengerBooking | ErrorResponse>('/bookings/multi-passenger', data);
+  return response.data;
+};
+
+/**
  * Get all bookings for a user
  */
-export const getUserBookings = async (userId: number): Promise<Booking[]> => {
-  const response = await api.get<Booking[]>(`/bookings/${userId}`);
+export const getUserBookings = async (userId: number): Promise<Booking[] | ErrorResponse> => {
+  const response = await api.get<Booking[] | ErrorResponse>(`/bookings/${userId}`);
   return response.data;
 };
 

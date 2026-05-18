@@ -31,6 +31,9 @@ Monorepo with separate backend (Python/FastAPI) and frontend (React/TypeScript) 
 - **Error responses have specific structure** - Check `success: false` field, not HTTP status (services/api.ts:109-113)
 - **User context in localStorage** - useUser hook persists to localStorage (hooks/useUser.tsx)
 - **Backend endpoints lack /api prefix** - Direct paths like `/flights`, not `/api/flights` (services/api.ts:43)
+- **Theme management** - useTheme hook manages Carbon theme (g10/g100) with localStorage persistence (hooks/useTheme.tsx)
+- **Carbon Design System** - All components use Carbon React components, Carbon icons, and CSS custom properties (--cds-*)
+- **No animations library** - framer-motion removed, using Carbon's built-in CSS transitions
 
 ### Testing
 - **Tests use in-memory SQLite** - Fresh DB per test via conftest.py fixtures

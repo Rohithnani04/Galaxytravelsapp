@@ -1,29 +1,30 @@
 # Galaxium Travels Frontend
 
-A modern, space-themed frontend for the Galaxium Travels interplanetary booking system. Built with React, TypeScript, Tailwind CSS, and Framer Motion.
+A modern frontend for the Galaxium Travels flight booking system. Built with React, TypeScript, and IBM Carbon Design System.
 
 ## 🚀 Features
 
-- **Modern UI/UX**: Beautiful space-themed interface with animated starfield background
+- **IBM Carbon Design System**: Professional, accessible UI components
+- **Light/Dark Theme**: User-controlled theme switching with persistence
 - **Responsive Design**: Works seamlessly on mobile, tablet, and desktop
 - **Real-time Updates**: Live flight availability and booking status
 - **User Management**: Simple name/email authentication
-- **Flight Booking**: Browse, search, and book interplanetary flights
+- **Flight Booking**: Browse, search, and book flights
 - **Booking Management**: View and cancel your bookings
 - **Toast Notifications**: User-friendly feedback for all actions
-- **Smooth Animations**: Framer Motion powered transitions
+- **Age-Based Fares**: Automatic fare calculation for infants, children, and seniors
 
 ## 🛠️ Tech Stack
 
 - **React 18** - UI library
 - **TypeScript** - Type safety
 - **Vite** - Build tool and dev server
+- **IBM Carbon Design System** - UI components and design tokens
+- **@carbon/react** - Carbon React components
+- **@carbon/icons-react** - Carbon icon library
 - **Tailwind CSS** - Utility-first styling
-- **Framer Motion** - Animations
 - **React Router v6** - Client-side routing
-- **Axios** - HTTP client
 - **React Hot Toast** - Toast notifications
-- **Lucide React** - Icons
 - **date-fns** - Date formatting
 
 ## 📋 Prerequisites
@@ -72,15 +73,14 @@ npm run preview
 ```
 src/
 ├── components/
-│   ├── common/          # Reusable UI components
+│   ├── common/          # Reusable UI components (Carbon-based)
 │   │   ├── Button.tsx
 │   │   ├── Card.tsx
 │   │   ├── Input.tsx
 │   │   ├── Modal.tsx
-│   │   ├── LoadingSpinner.tsx
-│   │   └── Starfield.tsx
+│   │   └── LoadingSpinner.tsx
 │   ├── layout/          # Layout components
-│   │   ├── Header.tsx
+│   │   ├── Header.tsx   # With theme toggle
 │   │   ├── Footer.tsx
 │   │   └── Layout.tsx
 │   ├── flights/         # Flight-related components
@@ -99,7 +99,8 @@ src/
 ├── types/               # TypeScript types
 │   └── index.ts
 ├── hooks/               # Custom React hooks
-│   └── useUser.tsx
+│   ├── useUser.tsx
+│   └── useTheme.tsx     # Theme management
 ├── utils/               # Utility functions
 │   └── formatters.ts
 ├── App.tsx              # Main app component
@@ -109,22 +110,31 @@ src/
 
 ## 🎨 Design System
 
-### Colors
+### IBM Carbon Design System
 
-- **Primary**: Cosmic Purple (`#6366F1`)
-- **Secondary**: Nebula Pink (`#EC4899`)
-- **Success**: Alien Green (`#10B981`)
-- **Warning**: Solar Orange (`#F59E0B`)
-- **Background**: Space Dark (`#030712`)
-- **Text**: Star White (`#F9FAFB`)
+This project uses IBM Carbon Design System for consistent, accessible UI:
+
+- **Light Theme (g10)**: Clean white background, ideal for daytime use
+- **Dark Theme (g100)**: Dark gray background, ideal for low-light environments
+- **Theme Toggle**: Available in header (top-right corner)
+- **Theme Persistence**: Saved in localStorage across sessions
+
+### Carbon Tokens
+
+All styling uses Carbon CSS custom properties:
+- `--cds-background` - Main background color
+- `--cds-layer-01/02/03` - Layered surfaces
+- `--cds-text-primary/secondary` - Text colors
+- `--cds-button-primary` - Primary action color
+- `--cds-support-success/error/warning` - Status colors
 
 ### Components
 
-All components follow a consistent design pattern with:
-- Glass morphism effects
-- Smooth hover transitions
-- Responsive layouts
-- Accessible markup
+All components use Carbon React components:
+- Consistent design language
+- Built-in accessibility
+- Responsive by default
+- Theme-aware styling
 
 ## 🔌 API Integration
 
@@ -156,21 +166,10 @@ The frontend connects to the backend API with the following endpoints:
 
 ## 🎨 Customization
 
-### Changing Colors
+### Theme Switching
 
-Edit `tailwind.config.js`:
-
-```js
-theme: {
-  extend: {
-    colors: {
-      'space-dark': '#030712',
-      'cosmic-purple': '#6366F1',
-      // Add your colors here
-    }
-  }
-}
-```
+Toggle between light and dark themes using the button in the header (top-right corner).
+Theme preference is automatically saved and persists across sessions.
 
 ### Modifying API URL
 
@@ -179,6 +178,11 @@ Update `.env`:
 ```env
 VITE_API_URL=https://your-api-url.com
 ```
+
+### Carbon Theme Customization
+
+To customize Carbon themes, modify the theme tokens in your CSS or use Carbon's theming utilities.
+See [Carbon Design System documentation](https://carbondesignsystem.com/) for details.
 
 ## 🧪 Development
 

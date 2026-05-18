@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Header } from './Header';
 import { Footer } from './Footer';
-import { Starfield } from '../common/Starfield';
 import { Toaster } from 'react-hot-toast';
 
 interface LayoutProps {
@@ -10,31 +9,27 @@ interface LayoutProps {
 
 export const Layout = ({ children }: LayoutProps) => {
   return (
-    <div className="min-h-screen flex flex-col relative">
-      {/* Animated starfield background */}
-      <Starfield />
-      
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: 'var(--cds-background)' }}>
       {/* Toast notifications */}
       <Toaster
         position="top-right"
         toastOptions={{
           duration: 4000,
           style: {
-            background: 'rgba(10, 25, 41, 0.95)',
-            color: '#F9FAFB',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            backdropFilter: 'blur(10px)',
+            background: 'var(--cds-layer-02)',
+            color: 'var(--cds-text-primary)',
+            border: '1px solid var(--cds-border-subtle-01)',
           },
           success: {
             iconTheme: {
-              primary: '#10B981',
-              secondary: '#F9FAFB',
+              primary: 'var(--cds-support-success)',
+              secondary: 'var(--cds-text-primary)',
             },
           },
           error: {
             iconTheme: {
-              primary: '#EF4444',
-              secondary: '#F9FAFB',
+              primary: 'var(--cds-support-error)',
+              secondary: 'var(--cds-text-primary)',
             },
           },
         }}
@@ -44,7 +39,7 @@ export const Layout = ({ children }: LayoutProps) => {
       <Header />
       
       {/* Main content */}
-      <main className="relative z-10 flex-1 pt-24 pb-8">
+      <main className="flex-1 pt-24 pb-8">
         <div className="container mx-auto px-4">
           {children}
         </div>
